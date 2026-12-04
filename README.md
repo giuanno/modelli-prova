@@ -2,6 +2,7 @@
 
 Applicazione web per il monitoraggio e il confronto dei prezzi dei carburanti in Italia, basata sugli Open Data giornalieri del Ministero delle Imprese e del Made in Italy (MIMIT), con visualizzazione su mappa interattiva e sistema di segnalazioni degli utenti sullo stato degli impianti.
 
+
 ---
 
 ## 1. Nome e descrizione
