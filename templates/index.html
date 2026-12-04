@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="card filters">
+  <form id="filters-form" class="filters-row">
+    <div class="field">
+      <label for="filter-tipo">Cerca per</label>
+      <select id="filter-tipo" name="t">
+        <option value="com">Comune</option>
+        <option value="prov">Provincia</option>
+      </select>
+    </div>
+    <div class="field field-wide">
+      <label for="filter-luogo">Luogo</label>
+      <input type="text" id="filter-luogo" name="l" maxlength="100" placeholder="Nome del comune (es. Bari)" required>
+    </div>
+    <div class="field">
+      <label for="filter-carburante">Carburante</label>
+      <select id="filter-carburante" name="carburante">
+        <option value="Benzina">Benzina</option>
+        <option value="Gasolio">Gasolio</option>
+        <option value="GPL">GPL</option>
+        <option value="Metano">Metano</option>
+      </select>
+    </div>
+    <div class="field field-action">
+      <button type="submit" class="btn">Cerca</button>
+    </div>
+  </form>
+</section>
+
+{# Ricalcolato qui: i "set" del template padre non sono visibili nei blocchi figli #}
+{% if current_user is defined and current_user.is_authenticated %}
+  {% set is_admin = current_user.role == 'admin' %}
+{% else %}
+  {% set is_admin = session.get('role') == 'admin' %}
+{% endif %}
+{% if is_admin %}
+<section class="card admin-upload" id="admin-upload">
+  <h2>Carica CSV prezzi</h2>
+  <form id="upload-form" class="upload-row" enctype="multipart/form-data">
+    <input type="file" id="csv-file" name="file" accept=".csv,text/csv" aria-label="Seleziona file CSV prezzi" required>
+    <button type="submit" class="btn">Carica</button>
+  </form>
+  <p id="upload-status" class="status" role="status"></p>
+</section>
+{% endif %}
+
+<div class="layout">
+  <section class="card map-card">
+    <div id="map"></div>
+  </section>
+
+  <section class="card results-card">
+    <div class="results-header">
+      <h2>Distributori</h2>
+      <span id="results-count" class="muted small"></span>
+    </div>
+    <p id="results-status" class="status" role="status"></p>
+    <ul id="stations-list" class="stations"></ul>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+{% endblock %}

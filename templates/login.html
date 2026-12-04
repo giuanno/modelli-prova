@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Login · Prezzi Carburanti{% endblock %}
+
+{% block content %}
+<section class="card login-card">
+  <h1>Accedi</h1>
+  {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" class="form-stack">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" required autofocus autocomplete="username">
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+
+    <button type="submit" class="btn btn-block">Entra</button>
+  </form>
+  <p class="muted small"><a href="/">← Torna alla ricerca</a></p>
+</section>
+{% endblock %}

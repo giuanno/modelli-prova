@@ -1,0 +1,48 @@
+<!doctype html>
+{# Utente corrente: supporta sia Flask-Login (current_user) sia sessione semplice (session['username'], session['role']) #}
+{% if current_user is defined and current_user.is_authenticated %}
+  {% set username = current_user.username %}
+  {% set role = current_user.role %}
+{% else %}
+  {% set username = session.get('username') %}
+  {% set role = session.get('role') %}
+{% endif %}
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Prezzi Carburanti{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-username="{{ username or '' }}" data-role="{{ role or '' }}">
+  <header class="topbar">
+    <a class="brand" href="/">⛽ Prezzi Carburanti</a>
+    <nav class="auth">
+      {% if username %}
+        <span class="user">Ciao, <strong>{{ username }}</strong>{% if role == 'admin' %} <span class="badge">admin</span>{% endif %}</span>
+        <a class="btn btn-outline" href="/logout">Logout</a>
+      {% else %}
+        <span class="user muted">Non autenticato</span>
+        <a class="btn" href="/login">Login</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
