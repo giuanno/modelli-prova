@@ -6,11 +6,12 @@
   <h1>Accedi</h1>
   {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
   <form method="post" action="/login" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
     <label for="username">Username</label>
-    <input type="text" id="username" name="username" required autofocus autocomplete="username">
+    <input type="text" id="username" name="username" required autocomplete="username">
 
     <label for="password">Password</label>
-    <input type="password" id="password" name="password" required autocomplete="current-password">
+    <input type="password" id="password" name="password" required autocomplete="off">
 
     <button type="submit" class="btn btn-block">Entra</button>
   </form>

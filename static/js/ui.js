@@ -75,10 +75,23 @@
     el.className = 'status' + (type ? ' status-' + type : '');
   }
 
+  const MAX_CSV_BYTES = 20 * 1024 * 1024; // 20 MB
+
+  function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+
   async function apiFetch(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const csrfHeaders = {};
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const token = getCsrfToken();
+      if (token) csrfHeaders['X-CSRFToken'] = token;
+    }
     const res = await fetch(url, {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json', ...(options.headers || {}) },
+      headers: { Accept: 'application/json', ...csrfHeaders, ...(options.headers || {}) },
       ...options,
     });
     let data = null;
@@ -438,6 +451,14 @@
     e.preventDefault();
     const file = els.uploadFile.files[0];
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setStatus(els.uploadStatus, 'Errore: selezionare un file con estensione .csv.', 'error');
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_CSV_BYTES) {
+      setStatus(els.uploadStatus, 'Errore: dimensione del file CSV non valida (max 20 MB).', 'error');
+      return;
+    }
     const fd = new FormData();
     fd.append('file', file);
     const btn = els.uploadForm.querySelector('button[type="submit"]');

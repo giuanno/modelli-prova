@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 {% endblock %}
 
 {% block content %}
@@ -43,6 +43,7 @@
 <section class="card admin-upload" id="admin-upload">
   <h2>Carica CSV prezzi</h2>
   <form id="upload-form" class="upload-row" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
     <input type="file" id="csv-file" name="file" accept=".csv,text/csv" aria-label="Seleziona file CSV prezzi" required>
     <button type="submit" class="btn">Carica</button>
   </form>
@@ -67,7 +68,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
 <script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
 {% endblock %}

@@ -2,7 +2,6 @@
 
 Applicazione web per il monitoraggio e il confronto dei prezzi dei carburanti in Italia, basata sugli Open Data giornalieri del Ministero delle Imprese e del Made in Italy (MIMIT), con visualizzazione su mappa interattiva e sistema di segnalazioni degli utenti sullo stato degli impianti.
 
-
 ---
 
 ## 1. Nome e descrizione
@@ -143,7 +142,7 @@ L'applicazione prevede tre livelli di accesso:
 
 1. **Clonare il repository e posizionarsi nella cartella di progetto:**
    ```bash
-   git clone https://github.com/mmqs-qualitaDiscutibile/progetto-mmqs/blob/main/README.md
+   git clone (https://github.com/mmqs-qualitaDiscutibile/progetto-mmqs/blob/main/README.md)
    cd progetto-mmqs
    ```
 

@@ -141,8 +141,8 @@ def remove_staging_file(staging_db: Path) -> None:
     if staging_db.exists():
         try:
             staging_db.unlink()
-        except OSError:
-            pass
+        except OSError as exc:
+            LOGGER.debug("Could not remove staging file %s: %s", staging_db, exc)
 
 
 # according to Gemini, this approach changes the time for date parsing from around 2 seconds using datetime to around 0.3 seconds

@@ -46,7 +46,8 @@ DATASETS = {
     }
 }
 
-EXTRACTION_RE = re.compile(r"Estrazione del\s+(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
+EXTRACTION_RE = re.compile(r"Estrazione del\s+(\d{4}-\d{2}-\d{2})", re.IGNORECASE | re.ASCII)
+ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 CHUNK_SIZE = 64 * 1024
 EXTRACTION_LINE_MAX_BYTES = 512
 CSV_HEADER_MAX_BYTES = 16_384
@@ -88,9 +89,7 @@ def _positive_float(value: str) -> float:
 
 def _unlink(path: Path) -> None:
     try:
-        path.unlink()
-    except FileNotFoundError:
-        pass
+        path.unlink(missing_ok=True)
     except OSError as exc:
         LOGGER.warning("Could not remove %s: %s", path, exc)
 
@@ -100,7 +99,7 @@ def _retry_after_delay(value: str) -> int | None:
     try:
         return min(max(int(value.strip()), 0), MAX_RETRY_DELAY)
     except ValueError:
-        pass
+        LOGGER.debug("Retry-After value %r is not integer seconds; trying HTTP date", value)
 
     try:
         retry_at = parsedate_to_datetime(value)
@@ -129,7 +128,8 @@ def _get_content_len(headers: Message) -> int | None:
         try:
             return int(raw)
         except ValueError:
-            pass
+            LOGGER.debug("Ignoring invalid Content-Length header %r", raw)
+            return None
     return None
 
 
@@ -182,15 +182,15 @@ def _get_extraction_date(path: Path, headers: Message) -> str:
             match = EXTRACTION_RE.search(first_line)
             if match:
                 return match.group(1)
-    except OSError:
-        pass
+    except OSError as exc:
+        LOGGER.debug("Could not read extraction date from %s: %s", path, exc)
 
     last_modified = headers.get("Last-Modified")
     if last_modified:
         try:
             return parsedate_to_datetime(last_modified).date().isoformat()
-        except (TypeError, ValueError):
-            pass
+        except (TypeError, ValueError) as exc:
+            LOGGER.debug("Could not parse Last-Modified header %r: %s", last_modified, exc)
 
     LOGGER.warning("Extraction date not found; using today's UTC date")
     return datetime.now(UTC).date().isoformat()
@@ -325,6 +325,24 @@ def _download_to_file(
     raise DownloadError(f"could not download {url}")
 
 
+def _safe_dated_path(output_dir: Path, name: str, extraction_date: str) -> Path:
+    """Build a dated CSV path strictly contained within ``output_dir``."""
+    if name not in DATASETS:
+        raise DownloadError(f"unknown dataset name: {name!r}")
+    if not ISO_DATE_RE.fullmatch(extraction_date):
+        raise DownloadError(f"invalid extraction date format: {extraction_date!r}")
+    try:
+        parsed_date = datetime.strptime(extraction_date, "%Y-%m-%d").date().isoformat()
+    except ValueError as exc:
+        raise DownloadError(f"invalid extraction date value: {extraction_date!r}") from exc
+
+    resolved_dir = output_dir.resolve()
+    candidate = (resolved_dir / f"{name}_{parsed_date}.csv").resolve()
+    if candidate.parent != resolved_dir:
+        raise DownloadError(f"resolved path escapes output directory: {candidate}")
+    return candidate
+
+
 def _create_part_path(output_dir: Path, name: str) -> Path:
     """Create an empty temporary file for a partial download and return its path."""
     fd, part_name = tempfile.mkstemp(
@@ -363,7 +381,12 @@ def download_dataset(
         headers, status, written = _download_to_file(url, part_path, timeout, retries, conditional)
 
         extraction_date = metadata.get("extraction_date", "")
-        dated_path = output_dir / f"{name}_{extraction_date}.csv" if extraction_date else None
+        dated_path: Path | None = None
+        if extraction_date:
+            try:
+                dated_path = _safe_dated_path(output_dir, name, extraction_date)
+            except DownloadError as exc:
+                LOGGER.warning("%s: ignoring invalid cached extraction_date (%s)", name, exc)
 
         if status == HTTPStatus.NOT_MODIFIED:
             cached = _restore_from_cache(name, dated_path, latest_path, meta_path, metadata, headers, required_headers)
@@ -379,7 +402,7 @@ def download_dataset(
             raise DownloadError(f"response from {url} does not look like a CSV file")
 
         extraction_date = _get_extraction_date(part_path, headers)
-        dated_path = output_dir / f"{name}_{extraction_date}.csv"
+        dated_path = _safe_dated_path(output_dir, name, extraction_date)
 
         # If for any reason we get HTTP 200 despite having the file already, we check if our file is corrupted/invalid.
         # If it isn't then we skip the extraction.
